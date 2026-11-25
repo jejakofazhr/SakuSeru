@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "category_tags": {
+    "fuel_transport": {
+      "envelope_aliases": ["bensin", "bbm", "transport", "transportasi", "ojol", "parkir", "tol"],
+      "keywords": [
+        "pertamina", "spbu", "pertalite", "pertamax", "dexlite", "shell", "bp akr", "vivo",
+        "gojek", "goride", "gocar", "grab", "grabbike", "grabcar", "maxim", "indrive",
+        "bluebird", "kai", "kereta", "krl", "mrt", "lrt", "transjakarta", "tj", "tol", "e-toll", "parkir"
+      ]
+    },
+    "snack_coffee": {
+      "envelope_aliases": ["jajan", "kopi", "nongkrong", "ngopi", "cemilan", "snack", "minuman"],
+      "keywords": [
+        "kopi kenangan", "fore", "janji jiwa", "tomoro", "starbucks", "point coffee", "tuku",
+        "mixue", "chatime", "haus", "teazzi", "koi", "holland bakery", "roti o", "breadtalk",
+        "jco", "dunkin", "es krim", "magnum", "boba", "matcha", "latte", "americano", "kopi susu"
+      ]
+    },
+    "food_meals": {
+      "envelope_aliases": ["makan", "makanan", "makan harian", "kuliner", "dapur", "sembako", "groceries"],
+      "keywords": [
+        "warteg", "padang", "sederhana", "pagi sore", "geprek", "mie gacoan", "bakmi gm",
+        "bakso", "soto", "nasi goreng", "pecel lele", "hokben", "kfc", "mcd", "mcdonald",
+        "burger king", "solaria", "richeese", "yoshinoya", "marugame", "alfamart", "indomaret",
+        "alfamidi", "superindo", "hypermart", "lotte mart", "farmers market", "sayurbox",
+        "astro", "beras", "telur", "ayam", "minyak goreng"
+      ]
+    },
+    "bills_utilities": {
+      "envelope_aliases": ["tagihan", "tagihan rutin", "listrik", "internet", "wifi", "pulsa", "kos", "air"],
+      "keywords": [
+        "pln", "token listrik", "pdam", "pam", "indihome", "biznet", "first media", "myrepublic",
+        "cbn", "telkomsel", "halo", "xl", "indosat", "im3", "tri", "smartfren", "by.u",
+        "bpjs", "ipl", "sewa kos", "netflix", "spotify", "youtube premium", "icloud"
+      ]
+    },
+    "self_reward": {
+      "envelope_aliases": ["self-reward", "self reward", "reward", "hiburan", "hobi", "belanja"],
+      "keywords": [
+        "cgv", "xxi", "cinepolis", "bioskop", "tiket", "uniqlo", "h&m", "zara", "miniso",
+        "sociolla", "guardian", "watsons", "sephora", "gramedia", "steam", "playstation",
+        "ortuseight", "specs", "decathlon", "konser"
+      ]
+    },
+    "savings": {
+      "envelope_aliases": ["tabungan", "dana darurat", "investasi", "emas", "deposito"],
+      "keywords": [
+        "bibit", "bareksa", "ajaib", "stockbit", "pluang", "pegadaian", "emas antam", "reksadana", "sbn"
+      ]
+    }
+  }
+}
