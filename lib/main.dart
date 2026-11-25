@@ -1,22 +1,26 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/design_system/design_system.dart';
+
 void main() {
-  runApp(const SakuSeruBootstrapApp());
+  runApp(
+    const ProviderScope(
+      child: SakuSeruApp(),
+    ),
+  );
 }
 
-class SakuSeruBootstrapApp extends StatelessWidget {
-  const SakuSeruBootstrapApp({super.key});
+class SakuSeruApp extends StatelessWidget {
+  const SakuSeruApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SakuSeru',
-      home: Scaffold(
-        body: Center(
-          child: Text('SakuSeru Offline Foundation'),
-        ),
-      ),
+      theme: NeoTheme.lightThemeData(),
+      home: const NeoCatalogScreen(),
     );
   }
 }
