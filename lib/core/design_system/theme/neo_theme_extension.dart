@@ -83,6 +83,23 @@ class NeoTheme extends ThemeExtension<NeoTheme> {
         radiusLg = NeoSpacing.radiusLg,
         radiusPill = NeoSpacing.radiusPill;
 
+  /// Resolves a persisted `color_token` (`envelopes.color_token`) to its theme color.
+  Color accentForToken(String token) {
+    return switch (token) {
+      'brandPrimary' => brandPrimary,
+      'financeSafe' => financeSafe,
+      'financeWarning' => financeWarning,
+      'financeOverbudget' => financeOverbudget,
+      'financeReward' => financeReward,
+      'financeSavings' => financeSavings,
+      'financeTransport' => financeTransport,
+      'financeFood' => financeFood,
+      'financeSnack' => financeSnack,
+      'financeAiGlow' => financeAiGlow,
+      _ => surfaceMuted,
+    };
+  }
+
   Offset shadowOffsetFor(NeoElevation elevation) {
     return switch (elevation) {
       NeoElevation.none => Offset.zero,

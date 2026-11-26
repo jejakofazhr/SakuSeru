@@ -20,6 +20,7 @@ class NeoPressable extends StatefulWidget {
   final NeoElevation elevation;
   final double borderRadius;
   final double? borderWidth;
+  final Color? borderColor;
   final EdgeInsetsGeometry? padding;
   final double? width;
   final double? height;
@@ -35,6 +36,7 @@ class NeoPressable extends StatefulWidget {
     this.elevation = NeoElevation.md,
     this.borderRadius = 10.0,
     this.borderWidth,
+    this.borderColor,
     this.padding,
     this.width,
     this.height,
@@ -127,6 +129,7 @@ class _NeoPressableState extends State<NeoPressable> {
                       : widget.elevation,
                   borderRadius: widget.borderRadius,
                   borderWidth: widget.borderWidth,
+                  borderColor: widget.borderColor,
                   padding: widget.padding,
                   child: Opacity(
                     opacity: _isDisabled ? 0.55 : 1.0,
