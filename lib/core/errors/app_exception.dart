@@ -18,3 +18,7 @@ final class BackupCorruptedException extends AppException {
 final class ReceiptUnreadableException extends AppException {
   const ReceiptUnreadableException(super.message);
 }
+
+final class DomainValidationException extends AppException {
+  const DomainValidationException(super.message);
+}
