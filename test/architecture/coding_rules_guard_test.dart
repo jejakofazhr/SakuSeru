@@ -48,12 +48,22 @@ void main() {
     }
   });
 
-  test('lib/ contains zero forbidden Material styled widgets and features/ has zero raw BoxShadow/Border.all/DAO',
+  test('lib/ contains zero forbidden Material styled widgets and features/ respects single-door & UI guards',
       () {
     final dartFiles = Directory('lib')
         .listSync(recursive: true)
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart') && !f.path.endsWith('.g.dart'));
+
+    final doubleMoneyExpr = RegExp(
+      r'\b(amount|income|allocated|remaining)\w*\s*[*/]\s*\d*\.\d',
+      caseSensitive: false,
+    );
+    final moneyToDouble = RegExp(
+      r'\b(amount|income|allocated|remaining)\w*\.toDouble\s*\(',
+      caseSensitive: false,
+    );
+    final driftRepoImport = RegExp(r'drift_\w+_repository\.dart');
 
     for (final file in dartFiles) {
       final normalized = file.path.replaceAll('\\', '/');
@@ -87,6 +97,19 @@ void main() {
         );
       }
 
+      if (normalized.contains('/features/') || normalized.contains('/design_system/')) {
+        expect(
+          doubleMoneyExpr.hasMatch(codeWithoutComments),
+          isFalse,
+          reason: 'Floating-point money expression found in $normalized',
+        );
+        expect(
+          moneyToDouble.hasMatch(codeWithoutComments),
+          isFalse,
+          reason: 'Money identifier converted via toDouble() in $normalized',
+        );
+      }
+
       if (normalized.contains('/features/')) {
         expect(
           content.contains('Border.all('),
@@ -99,10 +122,30 @@ void main() {
           reason: 'Raw BoxShadow forbidden inside features/ ($normalized)',
         );
         expect(
-          content.contains('data/local/') || content.contains('Drift'),
+          content.contains('data/local/') ||
+              content.contains('Drift') ||
+              content.contains('package:drift/') ||
+              content.contains('app_database.dart') ||
+              driftRepoImport.hasMatch(content),
           isFalse,
-          reason: 'Direct Drift/DAO access forbidden inside features/ ($normalized)',
+          reason: 'Direct Drift/DB/Repository import forbidden inside features/ ($normalized)',
         );
+        expect(
+          content.contains('package:flutter/material.dart'),
+          isFalse,
+          reason: 'Deprecated flutter/material.dart import forbidden inside features/ ($normalized)',
+        );
+        for (final repoWrite in <String>[
+          '.saveTransactionAtomic(',
+          '.transferRolloverAtomic(',
+          '.createPeriodWithEnvelopesAtomic(',
+        ]) {
+          expect(
+            codeWithoutComments.contains(repoWrite),
+            isFalse,
+            reason: 'Bypassing Single-Door UseCase via $repoWrite in $normalized',
+          );
+        }
       }
     }
   });

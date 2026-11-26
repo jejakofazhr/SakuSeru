@@ -58,14 +58,14 @@
 ## Milestone 3: Onboarding Instan, Dashboard & Amplop (Minggu 3–4)
 *Target: Pengguna bisa langsung mengatur gaji tanpa login, melihat amplop NeoBut, dan mencatat pengeluaran via Quick Text atau Manual.*
 
-* [ ] Konfigurasi `GoRouter` (4 tab Bottom Nav + `NeoScanFab` di tengah + rute detail & modal).
-* [ ] Bangun `PaydayRitualScreen` (Stepper 3 langkah: Input Gaji & Tanggal $\rightarrow$ Pilih Pos $\rightarrow$ Geser Slider Alokasi $100\%$).
-* [ ] Bangun `DashboardScreen`:
-  * [ ] Hero `NeoSafeToSpendCard` + badge *Daily Streak*.
-  * [ ] Kolom `QuickTextBar` (langsung panggil `QuickTextAdapter` $< 20\text{ms}$).
-  * [ ] Grid 2 kolom `NeoFolderCard` yang reaktif terhadap Drift Stream.
-* [ ] Bangun `EnvelopeDetailScreen` & `TransferEnvelopeSheet` (aksi *"Pinjam dari Pos Lain"* saat pos merah).
-* [ ] Bangun `NeoConfirmationSheet` (versi manual + `NeoNumpad` + koreksi kategori 1-tap + `NeoToast` dengan `Undo`).
+* [x] Konfigurasi `GoRouter` (4 tab Bottom Nav + `NeoScanFab` di tengah + rute detail & modal).
+* [x] Bangun `PaydayRitualScreen` (Stepper 3 langkah: Input Gaji & Tanggal $\rightarrow$ Pilih Pos $\rightarrow$ Geser Slider Alokasi $100\%$).
+* [x] Bangun `DashboardScreen`:
+  * [x] Hero `NeoSafeToSpendCard` + badge *Daily Streak*.
+  * [x] Kolom `QuickTextBar` (langsung panggil `QuickTextAdapter` $< 20\text{ms}$).
+  * [x] Grid 2 kolom `NeoFolderCard` yang reaktif terhadap Drift Stream.
+* [x] Bangun `EnvelopeDetailScreen` & `TransferEnvelopeSheet` (aksi *"Pinjam dari Pos Lain"* saat pos merah).
+* [x] Bangun `NeoConfirmationSheet` (versi manual + `NeoNumpad` + koreksi kategori 1-tap + `NeoToast` dengan `Undo`).
 
 ---
 
