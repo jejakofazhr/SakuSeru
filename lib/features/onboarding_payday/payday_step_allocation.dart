@@ -55,7 +55,7 @@ class PaydayStepAllocation extends ConsumerWidget {
             _EnvelopeSliderRow(
               index: i,
               envelope: state.envelopes[i],
-              unallocated: unallocated,
+              sliderMax: state.sliderMaxFor(i),
               onChanged: (amount) => notifier.setAllocation(i, amount),
             ),
             const SizedBox(height: 10),
@@ -69,13 +69,13 @@ class PaydayStepAllocation extends ConsumerWidget {
 class _EnvelopeSliderRow extends StatelessWidget {
   final int index;
   final RitualEnvelope envelope;
-  final int unallocated;
+  final int sliderMax;
   final ValueChanged<int> onChanged;
 
   const _EnvelopeSliderRow({
     required this.index,
     required this.envelope,
-    required this.unallocated,
+    required this.sliderMax,
     required this.onChanged,
   });
 
@@ -118,7 +118,7 @@ class _EnvelopeSliderRow extends StatelessWidget {
           ),
           NeoAllocationSlider(
             value: envelope.allocated,
-            max: envelope.allocated + unallocated,
+            max: sliderMax,
             accentColor: accent,
             semanticLabel: envelope.name,
             onChanged: onChanged,

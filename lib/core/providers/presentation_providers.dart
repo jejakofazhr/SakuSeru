@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/entities/envelope_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 import '../../domain/services/dashboard_snapshot_builder.dart';
 import 'clock_provider.dart';
 import 'domain_providers.dart';
@@ -46,4 +48,22 @@ final dashboardSnapshotProvider = Provider<AsyncValue<DashboardSnapshot?>>((ref)
     today: ref.watch(clockProvider)(),
   );
   return AsyncValue<DashboardSnapshot?>.data(snapshot);
+});
+
+final envelopeSummaryProvider =
+    Provider.family<AsyncValue<EnvelopeSummary?>, String>((ref, envelopeId) {
+  final envelopesAsync = ref.watch(activeEnvelopesStreamProvider);
+  return envelopesAsync.whenData((envelopes) {
+    for (final summary in envelopes) {
+      if (summary.envelope.id == envelopeId) {
+        return summary;
+      }
+    }
+    return null;
+  });
+});
+
+final envelopeTransactionsProvider =
+    StreamProvider.family<List<TransactionWithSplits>, String>((ref, envelopeId) {
+  return ref.watch(transactionRepositoryProvider).watchByEnvelope(envelopeId);
 });

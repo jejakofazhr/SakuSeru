@@ -86,6 +86,17 @@ class PaydayRitualState {
         allocations: envelopes.map((e) => e.allocated),
       );
 
+  int sliderMaxFor(int index) {
+    final others = <int>[
+      for (int i = 0; i < envelopes.length; i++)
+        if (i != index) envelopes[i].allocated,
+    ];
+    return BudgetCalculator.unallocatedAmount(
+      totalIncome: income,
+      allocations: others,
+    ).clamp(0, income);
+  }
+
   bool get canProceed => switch (step) {
         0 => income > 0,
         1 => envelopes.isNotEmpty,

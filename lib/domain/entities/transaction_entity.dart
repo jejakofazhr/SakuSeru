@@ -122,4 +122,14 @@ class TransactionWithSplits {
     required this.transaction,
     required this.splits,
   });
+
+  int amountForEnvelope(String envelopeId) {
+    int sum = 0;
+    for (final s in splits) {
+      if (s.envelopeId == envelopeId) {
+        sum += s.amount;
+      }
+    }
+    return sum > 0 ? sum : transaction.totalAmount;
+  }
 }
