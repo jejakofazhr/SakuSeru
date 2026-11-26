@@ -187,5 +187,38 @@ void main() {
       expect(find.text('Bagi Amplop'), findsOneWidget);
       expect(find.text('home-reached'), findsNothing);
     });
+
+    testWidgets('Android system Back steps backward from step 3 -> 2 -> 1 instead of exiting',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+
+      await tester.pumpWidget(buildHarness(db));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '3'));
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '000'));
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '000'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(NeoButton, 'Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Pos'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(NeoButton, 'Lanjut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bagi Amplop'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Pos'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Gajian & Tanggal'), findsOneWidget);
+    });
   });
 }

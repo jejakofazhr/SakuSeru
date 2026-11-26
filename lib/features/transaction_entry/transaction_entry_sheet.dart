@@ -16,7 +16,7 @@ class TransactionEntrySheet extends ConsumerStatefulWidget {
 
   const TransactionEntrySheet({super.key, this.initialDraft});
 
-  static Future<void> show(
+  static Future<bool> show(
     BuildContext context,
     WidgetRef ref, {
     TransactionDraft? draft,
@@ -29,11 +29,12 @@ class TransactionEntrySheet extends ConsumerStatefulWidget {
       } else {
         await notifier.beginManual();
       }
-      if (!context.mounted) return;
-      await showNeoBottomSheet<void>(
+      if (!context.mounted) return false;
+      final saved = await showNeoBottomSheet<bool>(
         context: context,
         builder: (_) => TransactionEntrySheet(initialDraft: draft),
       );
+      return saved ?? false;
     } finally {
       sub.close();
     }
@@ -77,7 +78,7 @@ class _TransactionEntrySheetState extends ConsumerState<TransactionEntrySheet> {
     final notifier = ref.read(transactionEntryControllerProvider.notifier);
     final beforeSave = ref.read(transactionEntryControllerProvider);
     final txId = await notifier.save();
-    if (txId == null) return;
+    if (txId == null || !mounted) return;
 
     String envName = 'Pos';
     for (final s in envelopes) {
@@ -92,9 +93,7 @@ class _TransactionEntrySheetState extends ConsumerState<TransactionEntrySheet> {
           transactionId: txId,
         );
 
-    if (mounted) {
-      Navigator.of(context).pop();
-    }
+    Navigator.of(context).pop(true);
   }
 
   @override

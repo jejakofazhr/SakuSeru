@@ -30,8 +30,15 @@ class PaydayRitualScreen extends ConsumerWidget {
       _ => const PaydayStepAllocation(),
     };
 
-    return Scaffold(
-      body: SafeArea(
+    return PopScope(
+      canPop: state.step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          notifier.back();
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -111,6 +118,7 @@ class PaydayRitualScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

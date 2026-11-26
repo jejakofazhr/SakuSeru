@@ -132,5 +132,19 @@ void main() {
       expect(snapshot.mostStrainedEnvelopeId, isNull);
       expect(snapshot.safeToSpendToday, 0);
     });
+
+    test('excludes remaining == 0 envelopes from overbudgetEnvelopes deficit list', () {
+      final snapshot = DashboardSnapshotBuilder.build(
+        period: period,
+        envelopes: <EnvelopeSummary>[
+          env('jajan', 'Jajan', allocated: 100000, spent: 100000),
+          env('makan', 'Makan', allocated: 500000, spent: 200000),
+        ],
+        settings: settings,
+        today: DateTime(2026, 12, 13),
+      );
+
+      expect(snapshot.overbudgetEnvelopes, isEmpty);
+    });
   });
 }

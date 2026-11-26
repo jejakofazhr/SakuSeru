@@ -122,6 +122,7 @@ class _TransferEnvelopeSheetState extends ConsumerState<TransferEnvelopeSheet> {
             toEnvelopeId: widget.toEnvelopeId,
             amount: _amount,
           );
+      if (!mounted) return;
 
       String toName = 'Pos';
       for (final item in widget.envelopes) {
@@ -135,9 +136,7 @@ class _TransferEnvelopeSheetState extends ConsumerState<TransferEnvelopeSheet> {
             '${IdrFormatter.format(_amount)} dipindahkan dari ${fromSummary.envelope.name} ke $toName',
           );
 
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
+      Navigator.of(context).pop();
     } on AppException catch (e) {
       if (mounted) {
         setState(() {

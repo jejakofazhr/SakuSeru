@@ -6,33 +6,49 @@ import '../../core/errors/app_exception.dart';
 import '../../core/providers/app_toast_provider.dart';
 import '../../core/providers/domain_providers.dart';
 
-/// Overlays the 4-second [NeoToast] above the bottom navigation bar (`docs/flows.md` Flow B).
-class AppToastHost extends ConsumerWidget {
+/// Overlays the 4-second [NeoToast] on the active route (`docs/flows.md` Flow B).
+class AppToastHost extends ConsumerStatefulWidget {
   final Widget child;
 
   const AppToastHost({super.key, required this.child});
 
-  Future<void> _handleUndo(WidgetRef ref, String transactionId) async {
+  @override
+  ConsumerState<AppToastHost> createState() => _AppToastHostState();
+}
+
+class _AppToastHostState extends ConsumerState<AppToastHost> {
+  final Set<String> _inFlightUndos = <String>{};
+
+  Future<void> _handleUndo(String transactionId) async {
+    if (!_inFlightUndos.add(transactionId)) return;
     try {
       await ref
           .read(recordTransactionUseCaseProvider)
           .undoTransaction(transactionId);
+      if (!mounted) return;
       ref.read(appToastProvider.notifier).dismiss();
     } on DomainValidationException catch (e) {
+      if (!mounted) return;
       ref.read(appToastProvider.notifier).showInfo(e.message);
     } catch (_) {
-      ref.read(appToastProvider.notifier).showInfo('Gagal membatalkan transaksi.');
+      if (!mounted) return;
+      ref
+          .read(appToastProvider.notifier)
+          .showInfo('Gagal membatalkan transaksi.');
+    } finally {
+      _inFlightUndos.remove(transactionId);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final toast = ref.watch(appToastProvider);
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
 
     return Stack(
       children: <Widget>[
-        Positioned.fill(child: child),
-        if (toast != null)
+        Positioned.fill(child: widget.child),
+        if (toast != null && isCurrentRoute)
           Positioned(
             left: 16,
             right: 16,
@@ -41,7 +57,7 @@ class AppToastHost extends ConsumerWidget {
               key: ValueKey<int>(toast.id),
               message: toast.message,
               onUndo: toast.undoTransactionId != null
-                  ? () => _handleUndo(ref, toast.undoTransactionId!)
+                  ? () => _handleUndo(toast.undoTransactionId!)
                   : null,
               onDismissed: () => ref.read(appToastProvider.notifier).dismiss(),
             ),

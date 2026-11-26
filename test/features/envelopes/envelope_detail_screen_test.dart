@@ -297,5 +297,32 @@ void main() {
 
       expect(find.text('Pos Tidak Ditemukan'), findsOneWidget);
     });
+
+    testWidgets('rescued envelope at remaining == 0 does not render kelewatan Rp 0 banner',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final rescuedJajan = makeEnv(
+        id: 'env-jajan',
+        name: 'Jajan',
+        icon: 'ic_jajan',
+        color: 'financeSnack',
+        allocated: 100000,
+        rolloverIn: 15000,
+        spent: 115000,
+      );
+
+      await tester.pumpWidget(
+        buildDetailHarness(
+          envelopeId: 'env-jajan',
+          envelopes: <EnvelopeSummary>[rescuedJajan],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(rescuedJajan.remaining, 0);
+      expect(find.text('Tambal Pos'), findsNothing);
+    });
   });
 }

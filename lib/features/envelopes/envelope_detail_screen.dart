@@ -7,7 +7,7 @@ import '../../core/providers/presentation_providers.dart';
 import '../../core/utils/idr_formatter.dart';
 import '../../domain/entities/envelope_entity.dart';
 import '../../domain/entities/transaction_entity.dart';
-import '../../domain/services/budget_calculator.dart';
+import '../shell/app_toast_host.dart';
 import 'transfer_envelope_sheet.dart';
 
 /// Detailed envelope view with ledger breakdown and overbudget rescue (`docs/flows.md` Flow C).
@@ -31,9 +31,10 @@ class EnvelopeDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+        child: AppToastHost(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
               child: Row(
@@ -104,7 +105,8 @@ class EnvelopeDetailScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
 
@@ -119,8 +121,8 @@ class _EnvelopeDetailBody extends ConsumerWidget {
     final env = summary.envelope;
     final accent = neo.accentForToken(env.colorToken);
     final txsAsync = ref.watch(envelopeTransactionsProvider(env.id));
-    final isOverbudget = summary.health == EnvelopeHealth.overbudget;
-    final deficit = summary.remaining < 0 ? summary.remaining.abs() : 0;
+    final hasDeficit = summary.remaining < 0;
+    final deficit = hasDeficit ? summary.remaining.abs() : 0;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -135,7 +137,7 @@ class _EnvelopeDetailBody extends ConsumerWidget {
             rolloverIn: env.rolloverInAmount,
             totalSpent: summary.totalSpent,
           ),
-          if (isOverbudget) ...<Widget>[
+          if (hasDeficit) ...<Widget>[
             const SizedBox(height: 14),
             NeoNotice(
               tone: NeoNoticeTone.error,

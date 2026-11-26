@@ -67,9 +67,8 @@ abstract final class DashboardSnapshotBuilder {
       totalFlexibleRemaining: flexibleRemaining < 0 ? 0 : flexibleRemaining,
       streak: settings.currentStreak,
       envelopes: envelopes,
-      overbudgetEnvelopes: envelopes
-          .where((e) => e.health == EnvelopeHealth.overbudget)
-          .toList(),
+      overbudgetEnvelopes:
+          envelopes.where((e) => e.remaining < 0).toList(),
       mostStrainedEnvelopeId: mostStrained?.envelope.id,
       isPeriodOverdue: todayDate.isAfter(endDate),
     );

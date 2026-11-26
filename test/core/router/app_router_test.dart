@@ -5,15 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuseru/core/design_system/design_system.dart';
+import 'package:sakuseru/core/providers/app_toast_provider.dart';
 import 'package:sakuseru/core/providers/clock_provider.dart';
 import 'package:sakuseru/core/providers/domain_providers.dart';
 import 'package:sakuseru/core/router/app_router.dart';
+import 'package:sakuseru/data/local/app_database.dart';
 import 'package:sakuseru/domain/entities/app_settings_entity.dart';
 import 'package:sakuseru/domain/entities/budget_period_entity.dart';
 import 'package:sakuseru/domain/entities/envelope_entity.dart';
 import 'package:sakuseru/domain/services/category_resolver.dart';
+import 'package:sakuseru/domain/usecases/allocate_payday_usecase.dart';
 import 'package:sakuseru/features/dashboard/dashboard_screen.dart';
+import 'package:sakuseru/features/envelopes/envelope_detail_screen.dart';
 import 'package:sakuseru/features/onboarding_payday/payday_ritual_screen.dart';
+import 'package:sakuseru/features/transaction_entry/receipt_camera_screen.dart';
 import 'package:sakuseru/main.dart';
 
 void main() {
@@ -150,6 +155,131 @@ void main() {
         find.text('Scan struk hadir di pembaruan berikutnya. Sementara itu, catat manual dulu ya.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('surfaces NeoToast on /envelopes/:id and pops /scan back to /home showing Undo toast after Catat Manual',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final db = AppDatabase.inMemory();
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          merchantDictionaryProvider.overrideWithValue(dict),
+          clockProvider.overrideWithValue(() => DateTime(2026, 11, 26, 12)),
+        ],
+      );
+
+      await tester.runAsync(() async {
+        await container.read(allocatePaydayUseCaseProvider).execute(
+              AllocatePaydayInput(
+                displayName: 'Budi',
+                totalIncome: 1500000,
+                paydayDay: 25,
+                referenceDate: DateTime(2026, 11, 26),
+                periodLabel: 'Desember 2026',
+                envelopes: const <EnvelopeAllocationDraft>[
+                  EnvelopeAllocationDraft(
+                    name: 'Makan',
+                    type: EnvelopeType.expense,
+                    iconKey: 'ic_makan',
+                    colorToken: 'financeFood',
+                    allocatedAmount: 1000000,
+                    includeInSafeToSpend: true,
+                  ),
+                  EnvelopeAllocationDraft(
+                    name: 'Jajan',
+                    type: EnvelopeType.expense,
+                    iconKey: 'ic_jajan',
+                    colorToken: 'financeSnack',
+                    allocatedAmount: 500000,
+                    includeInSafeToSpend: true,
+                  ),
+                ],
+              ),
+            );
+      });
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SakuSeruApp(),
+        ),
+      );
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (find.byType(NeoFolderCard).evaluate().isEmpty &&
+          DateTime.now().isBefore(deadline)) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      // Open /envelopes/:id and verify toast renders inside EnvelopeDetailScreen without duplicates
+      await tester.tap(find.text('Jajan'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EnvelopeDetailScreen), findsOneWidget);
+
+      container
+          .read(appToastProvider.notifier)
+          .showInfo('Rp 15.000 dipindahkan dari Makan ke Jajan');
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: find.byType(EnvelopeDetailScreen),
+          matching: find.byType(NeoToast),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(NeoToast), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.bySemanticsLabel('Kembali'));
+      await tester.pumpAndSettle();
+
+      // Open /scan -> tap Catat Manual -> save Rp 25.000 -> /scan pops and Undo toast is visible on /home
+      await tester.tap(find.byType(NeoScanFab));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReceiptCameraScreen), findsOneWidget);
+
+      await tester.tap(find.text('Catat Manual'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '2'));
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '5'));
+      await tester.tap(find.widgetWithText(NeoNumpadKey, '000'));
+      await tester.pumpAndSettle();
+
+      await tester.runAsync(() async {
+        await tester.tap(
+          find.widgetWithText(NeoButton, 'SIMPAN & POTONG POS'),
+        );
+      });
+      final saveDeadline = DateTime.now().add(const Duration(seconds: 5));
+      while (container.read(appToastProvider) == null &&
+          DateTime.now().isBefore(saveDeadline)) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReceiptCameraScreen), findsNothing);
+      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(find.byType(NeoToast), findsOneWidget);
+      expect(find.text('UNDO'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(() async {
+        container.dispose();
+        await db.close();
+      });
     });
   });
 }
