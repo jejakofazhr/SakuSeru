@@ -58,4 +58,29 @@ void main() {
     expect(find.text('72.500'), findsOneWidget);
     expect(find.text('15.000'), findsOneWidget);
   });
+
+  testWidgets('NeoCurrencyText preserves negative and positive signs when showPrefix is false',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NeoTheme.lightThemeData(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              NeoCurrencyText(amount: -30000, scale: NeoCurrencyScale.compact, showPrefix: false),
+              NeoCurrencyText(
+                amount: 25000,
+                scale: NeoCurrencyScale.compact,
+                showPrefix: false,
+                showPlusSign: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('−30.000'), findsOneWidget);
+    expect(find.text('+25.000'), findsOneWidget);
+  });
 }

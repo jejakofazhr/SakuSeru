@@ -47,16 +47,26 @@ abstract final class PaydayDateUtils {
     return '$y-$m-$d';
   }
 
-  /// Parses an ISO `YYYY-MM-DD` string into a local midnight [DateTime].
+  static final RegExp _isoDatePattern = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+
+  /// Parses an ISO `YYYY-MM-DD` string into a local midnight [DateTime],
+  /// rejecting unpadded strings or out-of-range calendar dates (e.g. `2026-02-31`).
   static DateTime parseIsoDate(String ymd) {
-    final parts = ymd.split('-');
-    if (parts.length != 3) {
+    final match = _isoDatePattern.firstMatch(ymd);
+    if (match == null) {
       throw FormatException('Invalid YYYY-MM-DD date: $ymd');
     }
-    return DateTime(
-      int.parse(parts[0]),
-      int.parse(parts[1]),
-      int.parse(parts[2]),
-    );
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+
+    if (month < 1 || month > 12) {
+      throw FormatException('Month out of range (1..12) in date: $ymd');
+    }
+    final maxDay = daysInMonth(year, month);
+    if (day < 1 || day > maxDay) {
+      throw FormatException('Day out of range (1..$maxDay) in date: $ymd');
+    }
+    return DateTime(year, month, day);
   }
 }

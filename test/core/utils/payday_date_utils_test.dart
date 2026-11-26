@@ -47,5 +47,13 @@ void main() {
       expect(PaydayDateUtils.toIsoDate(date), '2026-02-09');
       expect(PaydayDateUtils.parseIsoDate('2026-02-09'), DateTime(2026, 2, 9));
     });
+
+    test('parseIsoDate rejects calendar overflow, unpadded dates, and malformed strings', () {
+      expect(() => PaydayDateUtils.parseIsoDate('2026-02-31'), throwsFormatException);
+      expect(() => PaydayDateUtils.parseIsoDate('2026-13-01'), throwsFormatException);
+      expect(() => PaydayDateUtils.parseIsoDate('2026-00-10'), throwsFormatException);
+      expect(() => PaydayDateUtils.parseIsoDate('2026-2-9'), throwsFormatException);
+      expect(() => PaydayDateUtils.parseIsoDate('bukan-tanggal'), throwsFormatException);
+    });
   });
 }

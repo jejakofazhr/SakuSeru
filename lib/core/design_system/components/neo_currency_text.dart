@@ -29,9 +29,10 @@ class NeoCurrencyText extends StatelessWidget {
     final neo = context.neoTheme;
     final resolvedColor = color ?? neo.inkPrimary;
 
-    final prefix = amount < 0
-        ? '${IdrFormatter.unicodeMinus}Rp'
-        : (showPlusSign && amount > 0 ? '+Rp' : 'Rp');
+    final sign = amount < 0
+        ? IdrFormatter.unicodeMinus
+        : (showPlusSign && amount > 0 ? '+' : '');
+    final prefix = '${sign}Rp';
 
     final digits = IdrFormatter.formatDigits(amount);
 
@@ -57,7 +58,7 @@ class NeoCurrencyText extends StatelessWidget {
     };
 
     if (!showPrefix) {
-      return Text(digits, style: digitStyle);
+      return Text('$sign$digits', style: digitStyle);
     }
 
     return Row(

@@ -51,6 +51,14 @@ class _NeoPressableState extends State<NeoPressable> {
 
   bool get _isDisabled => widget.onTap == null && widget.onLongPress == null;
 
+  @override
+  void didUpdateWidget(covariant NeoPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isDisabled && _isPressed) {
+      _isPressed = false;
+    }
+  }
+
   void _setPressed(bool value) {
     if (_isPressed != value) {
       setState(() => _isPressed = value);
@@ -76,13 +84,13 @@ class _NeoPressableState extends State<NeoPressable> {
           onTapDown: _isDisabled ? null : (_) => _setPressed(true),
           onTapUp: _isDisabled ? null : (_) => _setPressed(false),
           onTapCancel: _isDisabled ? null : () => _setPressed(false),
-          onTap: _isDisabled
+          onTap: widget.onTap == null
               ? null
               : () {
                   if (widget.enableHaptic) {
                     HapticFeedback.lightImpact();
                   }
-                  widget.onTap?.call();
+                  widget.onTap!.call();
                 },
           onLongPress: (_isDisabled || widget.onLongPress == null)
               ? null

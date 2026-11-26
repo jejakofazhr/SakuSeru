@@ -93,6 +93,63 @@ void main() {
       final decoration = container.decoration! as BoxDecoration;
       expect(decoration.color, const Color(0xFFF1EDE4));
       expect(decoration.boxShadow, isNull);
+
+      // Pressing disabled NeoPressable must keep zero translation
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(NeoPressable)));
+      await tester.pump(const Duration(milliseconds: 90));
+      final transform = tester.widget<Transform>(
+        find.descendant(of: find.byType(NeoPressable), matching: find.byType(Transform)),
+      );
+      expect(transform.transform.getTranslation().x, 0.0);
+      expect(transform.transform.getTranslation().y, 0.0);
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('long-press-only NeoPressable leaves GestureDetector.onTap null and resets press on disable',
+        (tester) async {
+      int longPressCount = 0;
+      await tester.pumpWidget(
+        wrap(
+          NeoPressable(
+            onTap: null,
+            onLongPress: () => longPressCount++,
+            child: const Text('Hold Only'),
+          ),
+        ),
+      );
+
+      final detector = tester.widget<GestureDetector>(
+        find.descendant(of: find.byType(NeoPressable), matching: find.byType(GestureDetector)),
+      );
+      expect(detector.onTap, isNull);
+      expect(detector.onLongPress, isNotNull);
+
+      await tester.longPress(find.byType(NeoPressable));
+      await tester.pumpAndSettle();
+      expect(longPressCount, 1);
+
+      // Start press, then disable mid-press -> translation resets to zero
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(NeoPressable)));
+      await tester.pump(const Duration(milliseconds: 90));
+
+      await tester.pumpWidget(
+        wrap(
+          const NeoPressable(
+            onTap: null,
+            onLongPress: null,
+            child: Text('Hold Only'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final transform = tester.widget<Transform>(
+        find.descendant(of: find.byType(NeoPressable), matching: find.byType(Transform)),
+      );
+      expect(transform.transform.getTranslation().x, 0.0);
+      expect(transform.transform.getTranslation().y, 0.0);
+      await gesture.up();
     });
   });
 
