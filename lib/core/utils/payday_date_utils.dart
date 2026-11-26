@@ -3,7 +3,26 @@
 /// Uses integer year/month/day constructors (never `Duration(days: 30)`) so
 /// short months (Feb 28/29, Apr/Jun/Sep/Nov 30) and DST boundaries never drift.
 abstract final class PaydayDateUtils {
+  static const List<String> _monthNames = <String>[
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
   static int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
+
+  /// Indonesian period label from the cycle end date (`'Desember 2026'`).
+  static String periodLabel(DateTime endDate) =>
+      '${_monthNames[endDate.month - 1]} ${endDate.year}';
 
   /// Clamps [paydayDay] (`1..31`) to `[1, daysInMonth(year, month)]`.
   static DateTime clampedPaydayForMonth(int year, int month, int paydayDay) {

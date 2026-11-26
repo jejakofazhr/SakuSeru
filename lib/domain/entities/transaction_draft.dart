@@ -1,3 +1,4 @@
+import '../../core/errors/app_exception.dart';
 import 'transaction_entity.dart';
 
 enum CategoryMatchTier {
@@ -43,6 +44,40 @@ class TransactionDraft {
     this.paymentMethod,
     this.rawNote,
   });
+
+  /// Returns a copy of this single-split draft with the confirmation-sheet edits applied.
+  TransactionDraft withEdits({
+    int? totalAmount,
+    String? merchantName,
+    String? envelopeId,
+    CategoryMatchTier? matchTier,
+  }) {
+    if (items.length != 1) {
+      throw const DomainValidationException(
+        'Hanya transaksi dengan satu pos yang bisa diedit di sini.',
+      );
+    }
+    final item = items.single;
+    final newAmount = totalAmount ?? this.totalAmount;
+    return TransactionDraft(
+      merchantName: merchantName ?? this.merchantName,
+      totalAmount: newAmount,
+      occurredAt: occurredAt,
+      source: source,
+      confidence: confidence,
+      paymentMethod: paymentMethod,
+      rawNote: rawNote,
+      items: <DraftSplitItem>[
+        DraftSplitItem(
+          envelopeId: envelopeId ?? item.envelopeId,
+          amount: newAmount,
+          itemSummary: item.itemSummary,
+          confidence: item.confidence,
+          matchTier: matchTier ?? item.matchTier,
+        ),
+      ],
+    );
+  }
 }
 
 class ConfirmedSplitInput {
@@ -83,4 +118,33 @@ class ConfirmedTransactionInput {
     this.note,
     this.didUserConfirmCategory = true,
   });
+
+  /// The single draft-to-input mapping shared by every input door.
+  factory ConfirmedTransactionInput.fromDraft({
+    required TransactionDraft draft,
+    required String periodId,
+    required bool didUserConfirmCategory,
+  }) {
+    final isOcrSource = draft.source == InputSource.scanReceipt ||
+        draft.source == InputSource.qrisScreenshot;
+    return ConfirmedTransactionInput(
+      periodId: periodId,
+      merchantName: draft.merchantName,
+      totalAmount: draft.totalAmount,
+      source: draft.source,
+      occurredAt: draft.occurredAt,
+      paymentMethod: draft.paymentMethod,
+      ocrConfidence: isOcrSource ? draft.confidence : null,
+      note: draft.rawNote,
+      didUserConfirmCategory: didUserConfirmCategory,
+      splits: <ConfirmedSplitInput>[
+        for (final item in draft.items)
+          ConfirmedSplitInput(
+            envelopeId: item.envelopeId,
+            amount: item.amount,
+            itemSummary: item.itemSummary,
+          ),
+      ],
+    );
+  }
 }
