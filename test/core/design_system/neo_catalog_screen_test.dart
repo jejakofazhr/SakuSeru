@@ -1,18 +1,17 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuseru/core/design_system/design_system.dart';
-import 'package:sakuseru/main.dart';
 
 void main() {
-  testWidgets('SakuSeruApp boots NeoCatalogScreen, scrolls all 6 sections, and runs live numpad + toast',
+  testWidgets('NeoCatalogScreen renders, scrolls all 6 sections, and runs live numpad + toast',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: SakuSeruApp(),
+      MaterialApp(
+        theme: NeoTheme.lightThemeData(),
+        home: const NeoCatalogScreen(),
       ),
     );
     await tester.pumpAndSettle();

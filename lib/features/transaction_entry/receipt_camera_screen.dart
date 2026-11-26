@@ -1,0 +1,49 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/design_system/design_system.dart';
+
+/// Milestone 3 `/scan` placeholder (ML Kit OCR camera pipeline arrives in Milestone 4).
+class ReceiptCameraScreen extends StatelessWidget {
+  const ReceiptCameraScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final neo = context.neoTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: NeoPressable(
+                onTap: () => context.pop(),
+                semanticLabel: 'Kembali',
+                width: 48,
+                height: 48,
+                color: neo.surfaceCard,
+                elevation: NeoElevation.sm,
+                borderRadius: neo.radiusMd,
+                child: Center(
+                  child: NeoIcon(icon: NeoIconKey.back, size: 20, color: neo.inkPrimary),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: NeoEmptyState(
+                  icon: NeoIconKey.scanReceipt,
+                  accentColor: neo.brandPrimary,
+                  title: 'Scan Struk Offline',
+                  message:
+                      'Scan struk hadir di pembaruan berikutnya. Sementara itu, catat manual dulu ya.',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
