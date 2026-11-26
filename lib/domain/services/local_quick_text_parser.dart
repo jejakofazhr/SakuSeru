@@ -16,17 +16,17 @@ abstract final class LocalQuickTextParser {
   static const String defaultDescription = 'Pengeluaran Cepat';
 
   static final RegExp _negativeNumber = RegExp(
-    r'(?:^|\s)-\s*(?:rp\.?|idr)?\s*\d',
+    r'(?:^|\s)-(?:\d|(?:rp\.?|idr)\s*\d)|(?:^|\s)(?:rp\.?|idr)\s*-\s*\d',
     caseSensitive: false,
   );
 
   static final RegExp _suffixedAmount = RegExp(
-    r'(?:(rp\.?|idr)\s*)?(\d+)(?:[.,](\d+))?\s*(juta|jt|ribu|rb|k)\b',
+    r'(?<![a-z0-9])(?<!\d[.,])(?:(rp\.?|idr)\s*)?(\d+)(?:[.,](\d+))?\s*(juta|jt|ribu|rb|k)(?![a-z0-9])(?![.,]\d)',
     caseSensitive: false,
   );
 
   static final RegExp _plainAmount = RegExp(
-    r'(?:(rp\.?|idr)\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]00)?\b',
+    r'(?<![a-z0-9])(?<!\d[.,])(?:(rp\.?|idr)\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,]00)?(?![a-z0-9])(?![.,]\d)',
     caseSensitive: false,
   );
 
@@ -52,20 +52,52 @@ abstract final class LocalQuickTextParser {
     int? matchStart;
     int? matchEnd;
 
-    final suffixMatch = _suffixedAmount.firstMatch(trimmed);
-    if (suffixMatch != null) {
-      parsedAmount = _parseSuffixedMatch(suffixMatch);
-      if (parsedAmount == null) return null;
-      matchStart = suffixMatch.start;
-      matchEnd = suffixMatch.end;
-    } else {
-      final plainMatch = _plainAmount.firstMatch(trimmed);
-      if (plainMatch != null) {
-        parsedAmount = _parsePlainMatch(plainMatch);
-        if (parsedAmount == null) return null;
-        matchStart = plainMatch.start;
-        matchEnd = plainMatch.end;
+    final suffixMatches = _suffixedAmount.allMatches(trimmed).toList();
+    if (suffixMatches.isNotEmpty) {
+      RegExpMatch? bestSuffix;
+      int? bestAmount;
+      int bestScore = -1;
+      for (final m in suffixMatches) {
+        final value = _parseSuffixedMatch(m);
+        if (value == null) return null;
+        final score = m.group(1) != null ? 2 : 1;
+        if (score >= bestScore) {
+          bestScore = score;
+          bestSuffix = m;
+          bestAmount = value;
+        }
       }
+      parsedAmount = bestAmount;
+      matchStart = bestSuffix?.start;
+      matchEnd = bestSuffix?.end;
+    } else {
+      final plainMatches = _plainAmount.allMatches(trimmed).toList();
+      RegExpMatch? bestPlain;
+      int? bestAmount;
+      int bestScore = -1;
+      for (final m in plainMatches) {
+        final value = _parsePlainMatch(m);
+        if (value == null) continue;
+        final rawNum = m.group(2)!;
+        final int score;
+        if (m.group(1) != null) {
+          score = 3;
+        } else if (rawNum.contains('.') || rawNum.contains(',')) {
+          score = 2;
+        } else if (value >= 100) {
+          score = 1;
+        } else {
+          score = 0;
+        }
+        if (score >= bestScore) {
+          bestScore = score;
+          bestPlain = m;
+          bestAmount = value;
+        }
+      }
+      parsedAmount = bestAmount;
+      matchStart = bestPlain?.start;
+      matchEnd = bestPlain?.end;
     }
 
     if (parsedAmount == null || parsedAmount <= 0 || matchStart == null || matchEnd == null) {

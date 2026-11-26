@@ -18,6 +18,10 @@ abstract interface class ITransactionRepository {
 
   Future<TransactionWithSplits?> getById(String transactionId);
 
+  Future<TransactionEntity?> getTransactionHeaderByIdIncludingDeleted(
+    String transactionId,
+  );
+
   Stream<List<TransactionWithSplits>> watchByPeriod(String periodId);
 
   Stream<List<TransactionWithSplits>> watchByEnvelope(String envelopeId);

@@ -1,7 +1,10 @@
 /// Deterministic Indonesian merchant name normalizer (`docs/ocr-pipeline.md` §4).
 abstract final class MerchantNormalizer {
+  static final RegExp _leadingCorporatePrefixDot = RegExp(
+    r'\b(pt|cv|ud|pd|tbk|qris)\.(?=[a-z0-9])',
+  );
   static final RegExp _internalDot = RegExp(r'(?<=[a-z0-9])\.(?=[a-z0-9])');
-  static final RegExp _internalAmp = RegExp(r'(?<=[a-z0-9])&(?=[a-z0-9])');
+  static final RegExp _singleCharAmp = RegExp(r'\b([a-z0-9])&([a-z0-9])\b');
   static final RegExp _nonAlnum = RegExp(r'[^a-z0-9\u0001\u0002]+');
   static final RegExp _trailingBranchCode = RegExp(r'^[a-z]?\d{3,}$');
 
@@ -28,8 +31,9 @@ abstract final class MerchantNormalizer {
     final lowered = raw
         .trim()
         .toLowerCase()
+        .replaceAllMapped(_leadingCorporatePrefixDot, (m) => '${m[1]} ')
         .replaceAll(_internalDot, '\u0001')
-        .replaceAll(_internalAmp, '\u0002')
+        .replaceAllMapped(_singleCharAmp, (m) => '${m[1]}\u0002${m[2]}')
         .replaceAll(_nonAlnum, ' ')
         .replaceAll('\u0001', '.')
         .replaceAll('\u0002', '&')

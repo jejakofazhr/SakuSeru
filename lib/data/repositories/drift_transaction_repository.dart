@@ -103,6 +103,16 @@ class DriftTransactionRepository implements ITransactionRepository {
   }
 
   @override
+  Future<TransactionEntity?> getTransactionHeaderByIdIncludingDeleted(
+    String transactionId,
+  ) async {
+    final txRow = await (_db.select(_db.transactionsTable)
+          ..where((t) => t.id.equals(transactionId)))
+        .getSingleOrNull();
+    return txRow == null ? null : DriftMappers.transactionFromRow(txRow);
+  }
+
+  @override
   Stream<List<TransactionWithSplits>> watchByPeriod(String periodId) {
     final trigger = _db.customSelect(
       'SELECT 1',

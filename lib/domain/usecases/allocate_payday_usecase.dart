@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../../core/errors/app_exception.dart';
+import '../../core/utils/merchant_normalizer.dart';
 import '../../core/utils/payday_date_utils.dart';
 import '../contracts/i_period_repository.dart';
 import '../contracts/i_settings_repository.dart';
@@ -65,9 +66,16 @@ class AllocatePaydayUseCase {
     }
 
     int allocatedSum = 0;
+    final seenNormalizedNames = <String>{};
     for (final draft in input.envelopes) {
       if (draft.name.trim().isEmpty) {
         throw const DomainValidationException('Nama pos anggaran tidak boleh kosong.');
+      }
+      final normalizedName = MerchantNormalizer.normalize(draft.name);
+      if (normalizedName.isEmpty || !seenNormalizedNames.add(normalizedName)) {
+        throw const DomainValidationException(
+          'Nama pos anggaran tidak boleh duplikat.',
+        );
       }
       if (draft.allocatedAmount < 0) {
         throw const DomainValidationException('Alokasi pos tidak boleh bernilai negatif.');
@@ -78,6 +86,13 @@ class AllocatePaydayUseCase {
     if (allocatedSum > input.totalIncome) {
       throw const DomainValidationException(
         'Total alokasi pos melebihi pemasukan periode ini.',
+      );
+    }
+
+    final existingActive = await periodRepository.getActivePeriod();
+    if (existingActive != null) {
+      throw const DomainValidationException(
+        'Masih ada periode anggaran aktif. Tutup periode sebelumnya terlebih dahulu.',
       );
     }
 

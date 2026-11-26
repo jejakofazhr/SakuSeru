@@ -95,6 +95,7 @@ final recordTransactionUseCaseProvider =
     Provider<RecordTransactionUseCase>((ref) {
   return RecordTransactionUseCase(
     transactionRepository: ref.watch(transactionRepositoryProvider),
+    periodRepository: ref.watch(periodRepositoryProvider),
     envelopeRepository: ref.watch(envelopeRepositoryProvider),
     merchantRuleRepository: ref.watch(merchantRuleRepositoryProvider),
     settingsRepository: ref.watch(settingsRepositoryProvider),
@@ -104,6 +105,7 @@ final recordTransactionUseCaseProvider =
 final transferEnvelopeUseCaseProvider =
     Provider<TransferEnvelopeUseCase>((ref) {
   return TransferEnvelopeUseCase(
+    periodRepository: ref.watch(periodRepositoryProvider),
     envelopeRepository: ref.watch(envelopeRepositoryProvider),
   );
 });

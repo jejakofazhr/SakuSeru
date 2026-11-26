@@ -144,6 +144,45 @@ class DriftEnvelopeRepository implements IEnvelopeRepository {
       if (fromRow == null || toRow == null) {
         throw const DomainValidationException('Pos asal atau tujuan tidak ditemukan.');
       }
+      if (fromRow.periodId != toRow.periodId ||
+          fromRow.periodId != auditTransaction.periodId) {
+        throw const DomainValidationException(
+          'Pos asal dan tujuan harus berada pada periode anggaran yang sama.',
+        );
+      }
+
+      final periodRow = await (_db.select(_db.budgetPeriodsTable)
+            ..where(
+              (p) =>
+                  p.id.equals(auditTransaction.periodId) & p.deletedAt.isNull(),
+            ))
+          .getSingleOrNull();
+      if (periodRow == null || periodRow.isClosed != 0) {
+        throw const DomainValidationException(
+          'Periode anggaran tidak aktif atau sudah ditutup.',
+        );
+      }
+
+      final spentRow = await _db.customSelect(
+        '''
+        SELECT COALESCE(SUM(s.amount), 0) AS total_spent
+        FROM transaction_splits s
+        INNER JOIN transactions t ON t.id = s.transaction_id
+        WHERE s.envelope_id = ?
+          AND s.deleted_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.tx_type = 'expense'
+        ''',
+        variables: <Variable<Object>>[Variable.withString(fromEnvelopeId)],
+      ).getSingle();
+      final fromSpent = spentRow.read<int>('total_spent');
+      final fromRemaining =
+          fromRow.allocatedAmount + fromRow.rolloverInAmount - fromSpent;
+      if (fromRemaining < amount) {
+        throw DomainValidationException(
+          'Sisa saldo Pos ${fromRow.name} tidak mencukupi untuk dipinjam.',
+        );
+      }
 
       final updatedMs = DriftMappers.toEpochMs(auditTransaction.updatedAt);
 

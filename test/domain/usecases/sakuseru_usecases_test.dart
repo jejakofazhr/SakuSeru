@@ -45,11 +45,13 @@ void main() {
     );
     recordTx = RecordTransactionUseCase(
       transactionRepository: txRepo,
+      periodRepository: periodRepo,
       envelopeRepository: envelopeRepo,
       merchantRuleRepository: ruleRepo,
       settingsRepository: settingsRepo,
     );
     transferEnvelope = TransferEnvelopeUseCase(
+      periodRepository: periodRepo,
       envelopeRepository: envelopeRepo,
     );
     closeRollover = ClosePeriodRolloverUseCase(
@@ -251,6 +253,189 @@ void main() {
       final goalAfter = await goalRepo.getById('goal-konser');
       expect(goalAfter?.savedAmount, 1185000);
       expect(goalAfter?.isAchieved, isTrue);
+    });
+
+    test('enforces period lifecycle state-machine, duplicate envelope guard, and envelope_transfer isolation',
+        () async {
+      // 1. Rejects duplicate normalized envelope names in AllocatePaydayUseCase
+      expect(
+        () => allocatePayday.execute(
+          AllocatePaydayInput(
+            totalIncome: 2000000,
+            paydayDay: 25,
+            referenceDate: DateTime(2026, 11, 26),
+            periodLabel: 'Desember 2026',
+            envelopes: const <EnvelopeAllocationDraft>[
+              EnvelopeAllocationDraft(
+                name: 'Jajan',
+                type: EnvelopeType.expense,
+                iconKey: 'ic_jajan',
+                colorToken: 'financeSnack',
+                allocatedAmount: 500000,
+                includeInSafeToSpend: true,
+              ),
+              EnvelopeAllocationDraft(
+                name: ' jajan ',
+                type: EnvelopeType.expense,
+                iconKey: 'ic_jajan',
+                colorToken: 'financeSnack',
+                allocatedAmount: 500000,
+                includeInSafeToSpend: true,
+              ),
+            ],
+          ),
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+
+      final period1 = await allocatePayday.execute(
+        AllocatePaydayInput(
+          totalIncome: 2000000,
+          paydayDay: 25,
+          referenceDate: DateTime(2026, 11, 26),
+          periodLabel: 'Desember 2026',
+          envelopes: const <EnvelopeAllocationDraft>[
+            EnvelopeAllocationDraft(
+              name: 'Makan',
+              type: EnvelopeType.expense,
+              iconKey: 'ic_makan',
+              colorToken: 'financeFood',
+              allocatedAmount: 1200000,
+              includeInSafeToSpend: true,
+            ),
+            EnvelopeAllocationDraft(
+              name: 'Jajan',
+              type: EnvelopeType.expense,
+              iconKey: 'ic_jajan',
+              colorToken: 'financeSnack',
+              allocatedAmount: 800000,
+              includeInSafeToSpend: true,
+            ),
+          ],
+        ),
+      );
+
+      // 2. Rejects creating a second open period before closing period1
+      expect(
+        () => allocatePayday.execute(
+          AllocatePaydayInput(
+            totalIncome: 2000000,
+            paydayDay: 25,
+            referenceDate: DateTime(2026, 12, 26),
+            periodLabel: 'Januari 2027',
+            envelopes: const <EnvelopeAllocationDraft>[
+              EnvelopeAllocationDraft(
+                name: 'Makan',
+                type: EnvelopeType.expense,
+                iconKey: 'ic_makan',
+                colorToken: 'financeFood',
+                allocatedAmount: 2000000,
+                includeInSafeToSpend: true,
+              ),
+            ],
+          ),
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+
+      final p1Envs = await envelopeRepo.getSummariesByPeriod(period1.id);
+      final makanId = p1Envs.firstWhere((e) => e.envelope.name == 'Makan').envelope.id;
+      final jajanId = p1Envs.firstWhere((e) => e.envelope.name == 'Jajan').envelope.id;
+
+      // 3. Rejects recording envelope_transfer directly via RecordTransactionUseCase
+      expect(
+        () => recordTx.execute(
+          ConfirmedTransactionInput(
+            periodId: period1.id,
+            txType: TransactionType.envelopeTransfer,
+            merchantName: 'Transfer Palsu',
+            totalAmount: 50000,
+            source: InputSource.manual,
+            occurredAt: DateTime(2026, 11, 26),
+            splits: <ConfirmedSplitInput>[
+              ConfirmedSplitInput(envelopeId: jajanId, amount: 50000),
+            ],
+          ),
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+
+      // Perform valid transfer and verify undoTransaction rejects envelope_transfer audit rows
+      await transferEnvelope.execute(
+        periodId: period1.id,
+        fromEnvelopeId: makanId,
+        toEnvelopeId: jajanId,
+        amount: 50000,
+      );
+      final txs = await txRepo.watchByPeriod(period1.id).first;
+      final transferTxId = txs.single.transaction.id;
+      expect(
+        () => recordTx.undoTransaction(transferTxId),
+        throwsA(isA<DomainValidationException>()),
+      );
+
+      // 4. Rejects ClosePeriodRolloverUseCase targeting an envelope inside the closing period itself or partial target args
+      expect(
+        () => closeRollover.execute(
+          periodId: period1.id,
+          targetType: RolloverTargetType.rewardGoal,
+          targetId: null,
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+      expect(
+        () => closeRollover.execute(
+          periodId: period1.id,
+          targetType: RolloverTargetType.envelope,
+          targetId: makanId,
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+
+      // Close period1 cleanly, then verify mutations on closed period1 are rejected
+      final expenseTxId = await recordTx.execute(
+        ConfirmedTransactionInput(
+          periodId: period1.id,
+          merchantName: 'Warteg',
+          totalAmount: 20000,
+          source: InputSource.manual,
+          occurredAt: DateTime(2026, 11, 26),
+          splits: <ConfirmedSplitInput>[
+            ConfirmedSplitInput(envelopeId: makanId, amount: 20000),
+          ],
+        ),
+      );
+
+      await closeRollover.execute(periodId: period1.id);
+
+      expect(
+        () => recordTx.execute(
+          ConfirmedTransactionInput(
+            periodId: period1.id,
+            merchantName: 'Telat Catat',
+            totalAmount: 10000,
+            source: InputSource.manual,
+            occurredAt: DateTime(2026, 11, 27),
+            splits: <ConfirmedSplitInput>[
+              ConfirmedSplitInput(envelopeId: makanId, amount: 10000),
+            ],
+          ),
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
+      expect(
+        () => recordTx.undoTransaction(expenseTxId),
+        throwsA(isA<DomainValidationException>()),
+      );
+      expect(
+        () => transferEnvelope.execute(
+          periodId: period1.id,
+          fromEnvelopeId: makanId,
+          toEnvelopeId: jajanId,
+          amount: 10000,
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
     });
   });
 }

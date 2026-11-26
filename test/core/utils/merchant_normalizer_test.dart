@@ -15,5 +15,11 @@ void main() {
       expect(MerchantNormalizer.normalize('Roti O Stasiun'), 'roti o stasiun');
       expect(MerchantNormalizer.normalize('H&M Grand Indonesia'), 'h&m grand indonesia');
     });
+
+    test('splits spaceless corporate prefixes and multi-word ampersands cleanly', () {
+      expect(MerchantNormalizer.normalize('PT.Indomaret T245'), 'indomaret');
+      expect(MerchantNormalizer.normalize('CV.Sederhana Lintau'), 'sederhana lintau');
+      expect(MerchantNormalizer.normalize('Jajan&Kopi'), 'jajan kopi');
+    });
   });
 }

@@ -57,8 +57,37 @@ void main() {
       expect(LocalQuickTextParser.tryParse('kopi saja'), isNull);
       expect(LocalQuickTextParser.tryParse('0rb'), isNull);
       expect(LocalQuickTextParser.tryParse('-10rb'), isNull);
+      expect(LocalQuickTextParser.tryParse('Rp-25rb'), isNull);
       expect(LocalQuickTextParser.tryParse('bayar -25000'), isNull);
       expect(LocalQuickTextParser.tryParse('999999999jt'), isNull);
+      expect(LocalQuickTextParser.tryParse('parkir 35.50'), isNull);
+    });
+
+    test('handles item quantities, brand/branch digits, and spaced dash separators accurately',
+        () {
+      final q1 = LocalQuickTextParser.tryParse('kopi 2 gelas Rp 50.000');
+      expect(q1?.amount, 50000);
+      expect(q1?.description, 'kopi 2 gelas');
+
+      final q2 = LocalQuickTextParser.tryParse('roti 1 15000');
+      expect(q2?.amount, 15000);
+      expect(q2?.description, 'roti 1');
+
+      final q3 = LocalQuickTextParser.tryParse('im3 50.000');
+      expect(q3?.amount, 50000);
+      expect(q3?.description, 'im3');
+
+      final q4 = LocalQuickTextParser.tryParse('Indomaret T245 Rp 35.000');
+      expect(q4?.amount, 35000);
+      expect(q4?.description, 'Indomaret T245');
+
+      final q5 = LocalQuickTextParser.tryParse('tipe a2k 50rb');
+      expect(q5?.amount, 50000);
+      expect(q5?.description, 'tipe a2k');
+
+      final q6 = LocalQuickTextParser.tryParse('kopi - 25rb');
+      expect(q6?.amount, 25000);
+      expect(q6?.description, 'kopi');
     });
   });
 }

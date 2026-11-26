@@ -168,6 +168,25 @@ void main() {
       expect(fallback?.tier, CategoryMatchTier.fallback);
 
       expect(await resolver.resolve(rawText: 'Kopi', activeEnvelopes: const []), isNull);
+
+      // Spaceless PT.Indomaret & J.CO & Jajan&Kopi envelope matching
+      final jajanKopiEnvs = <EnvelopeSummary>[
+        makeEnv('env-jk', 'Jajan&Kopi'),
+        makeEnv('env-makan', 'Makan'),
+      ];
+      final jco = await resolver.resolve(
+        rawText: 'J.CO Donuts & Coffee',
+        activeEnvelopes: jajanKopiEnvs,
+      );
+      expect(jco?.envelopeId, 'env-jk');
+      expect(jco?.tier, CategoryMatchTier.localDictionary);
+
+      final ptIndo = await resolver.resolve(
+        rawText: 'PT.Indomaret Cabang Utama',
+        activeEnvelopes: jajanKopiEnvs,
+      );
+      expect(ptIndo?.envelopeId, 'env-makan');
+      expect(ptIndo?.tier, CategoryMatchTier.localDictionary);
     });
   });
 }

@@ -24,6 +24,12 @@ class ClosePeriodRolloverUseCase {
     String? targetId,
     DateTime? nowUtc,
   }) async {
+    if ((targetType == null) != (targetId == null)) {
+      throw const DomainValidationException(
+        'Tipe tujuan dan ID tujuan rollover harus diisi bersamaan.',
+      );
+    }
+
     final period = await periodRepository.getById(periodId);
     if (period == null) {
       throw const DomainValidationException('Periode anggaran tidak ditemukan.');
@@ -46,7 +52,7 @@ class ClosePeriodRolloverUseCase {
     RewardGoalEntity? updatedGoal;
     EnvelopeEntity? updatedEnvelope;
 
-    if (surplus > 0 && targetType != null && targetId != null) {
+    if (targetType != null && targetId != null) {
       switch (targetType) {
         case RolloverTargetType.rewardGoal:
           final goal = await rewardGoalRepository.getById(targetId);
@@ -55,24 +61,39 @@ class ClosePeriodRolloverUseCase {
               'Target Self-Reward tidak ditemukan.',
             );
           }
-          final nextSaved = goal.savedAmount + surplus;
-          final achieved = goal.isAchieved || nextSaved >= goal.targetAmount;
-          updatedGoal = goal.copyWith(
-            savedAmount: nextSaved,
-            isAchieved: achieved,
-            achievedAt: goal.achievedAt ?? (achieved ? closedAt : null),
-            updatedAt: closedAt,
-          );
+          if (surplus > 0) {
+            final nextSaved = goal.savedAmount + surplus;
+            final achieved = goal.isAchieved || nextSaved >= goal.targetAmount;
+            updatedGoal = goal.copyWith(
+              savedAmount: nextSaved,
+              isAchieved: achieved,
+              achievedAt: goal.achievedAt ?? (achieved ? closedAt : null),
+              updatedAt: closedAt,
+            );
+          }
 
         case RolloverTargetType.envelope:
           final env = await envelopeRepository.getById(targetId);
           if (env == null) {
             throw const DomainValidationException('Pos tujuan rollover tidak ditemukan.');
           }
-          updatedEnvelope = env.copyWith(
-            rolloverInAmount: env.rolloverInAmount + surplus,
-            updatedAt: closedAt,
-          );
+          if (env.periodId == periodId) {
+            throw const DomainValidationException(
+              'Tidak dapat memindahkan sisa anggaran ke pos di periode yang sedang ditutup.',
+            );
+          }
+          final targetPeriod = await periodRepository.getById(env.periodId);
+          if (targetPeriod == null || targetPeriod.isClosed) {
+            throw const DomainValidationException(
+              'Periode tujuan rollover tidak aktif atau sudah ditutup.',
+            );
+          }
+          if (surplus > 0) {
+            updatedEnvelope = env.copyWith(
+              rolloverInAmount: env.rolloverInAmount + surplus,
+              updatedAt: closedAt,
+            );
+          }
       }
     }
 

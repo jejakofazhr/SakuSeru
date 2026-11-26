@@ -50,6 +50,12 @@ class ManualFormAdapter implements IInputAdapter<ManualEntryPayload> {
         : payload.merchantName.trim();
 
     if (payload.splits != null && payload.splits!.isNotEmpty) {
+      final activeEnvelopeIds = userEnvelopes.map((e) => e.envelope.id).toSet();
+      if (payload.splits!.any((s) => !activeEnvelopeIds.contains(s.envelopeId))) {
+        throw const DomainValidationException(
+          'Pos anggaran pada rincian split tidak aktif.',
+        );
+      }
       final sum = payload.splits!.fold<int>(0, (acc, s) => acc + s.amount);
       if (sum != payload.amount || payload.splits!.any((s) => s.amount <= 0)) {
         throw const DomainValidationException(

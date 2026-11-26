@@ -124,6 +124,25 @@ void main() {
         ),
         throwsA(isA<DomainValidationException>()),
       );
+
+      // Explicit splits referencing unknown envelopeId must throw DomainValidationException
+      expect(
+        () => manualAdapter.parse(
+          const ManualEntryPayload(
+            amount: 30000,
+            splits: <DraftSplitItem>[
+              DraftSplitItem(
+                envelopeId: 'env-tidak-ada',
+                amount: 30000,
+                confidence: 1.0,
+                matchTier: CategoryMatchTier.userMemory,
+              ),
+            ],
+          ),
+          envelopes,
+        ),
+        throwsA(isA<DomainValidationException>()),
+      );
     });
   });
 }

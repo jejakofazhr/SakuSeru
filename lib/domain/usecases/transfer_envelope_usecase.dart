@@ -2,14 +2,19 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../contracts/i_envelope_repository.dart';
+import '../contracts/i_period_repository.dart';
 import '../entities/envelope_entity.dart';
 import '../entities/transaction_entity.dart';
 
 class TransferEnvelopeUseCase {
+  final IPeriodRepository periodRepository;
   final IEnvelopeRepository envelopeRepository;
   static const Uuid _uuid = Uuid();
 
-  const TransferEnvelopeUseCase({required this.envelopeRepository});
+  const TransferEnvelopeUseCase({
+    required this.periodRepository,
+    required this.envelopeRepository,
+  });
 
   Future<void> execute({
     required String periodId,
@@ -27,6 +32,13 @@ class TransferEnvelopeUseCase {
     if (amount <= 0) {
       throw const DomainValidationException(
         'Nominal pemindahan saldo harus lebih dari Rp 0.',
+      );
+    }
+
+    final period = await periodRepository.getById(periodId);
+    if (period == null || period.isClosed) {
+      throw const DomainValidationException(
+        'Periode anggaran tidak aktif atau sudah ditutup.',
       );
     }
 

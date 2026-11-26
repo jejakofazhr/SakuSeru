@@ -4,6 +4,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/utils/merchant_normalizer.dart';
 import '../contracts/i_envelope_repository.dart';
 import '../contracts/i_merchant_rule_repository.dart';
+import '../contracts/i_period_repository.dart';
 import '../contracts/i_settings_repository.dart';
 import '../contracts/i_transaction_repository.dart';
 import '../entities/envelope_entity.dart';
@@ -15,6 +16,7 @@ import '../services/streak_engine.dart';
 /// (`docs/architecture.md` §4.D, `docs/coding-rules.md` §1.1).
 class RecordTransactionUseCase {
   final ITransactionRepository transactionRepository;
+  final IPeriodRepository periodRepository;
   final IEnvelopeRepository envelopeRepository;
   final IMerchantRuleRepository merchantRuleRepository;
   final ISettingsRepository settingsRepository;
@@ -22,12 +24,19 @@ class RecordTransactionUseCase {
 
   const RecordTransactionUseCase({
     required this.transactionRepository,
+    required this.periodRepository,
     required this.envelopeRepository,
     required this.merchantRuleRepository,
     required this.settingsRepository,
   });
 
   Future<String> execute(ConfirmedTransactionInput input) async {
+    if (input.txType == TransactionType.envelopeTransfer) {
+      throw const DomainValidationException(
+        'Gunakan fitur pindah saldo antar pos untuk transfer amplop.',
+      );
+    }
+
     if (input.totalAmount <= 0 || input.splits.isEmpty) {
       throw const LedgerIntegrityException(
         'Nominal transaksi dan rincian pos wajib lebih dari Rp 0.',
@@ -47,6 +56,13 @@ class RecordTransactionUseCase {
     if (splitSum != input.totalAmount) {
       throw const LedgerIntegrityException(
         'Total rincian pos harus sama dengan total transaksi.',
+      );
+    }
+
+    final period = await periodRepository.getById(input.periodId);
+    if (period == null || period.isClosed) {
+      throw const DomainValidationException(
+        'Periode anggaran tidak aktif atau sudah ditutup.',
       );
     }
 
@@ -125,15 +141,47 @@ class RecordTransactionUseCase {
     return txId;
   }
 
-  Future<void> undoTransaction(String transactionId, {DateTime? nowUtc}) {
-    return transactionRepository.softDeleteTransaction(
+  Future<void> undoTransaction(String transactionId, {DateTime? nowUtc}) async {
+    final tx = await transactionRepository
+        .getTransactionHeaderByIdIncludingDeleted(transactionId);
+    if (tx == null) {
+      throw const DomainValidationException('Transaksi tidak ditemukan.');
+    }
+    if (tx.txType == TransactionType.envelopeTransfer) {
+      throw const DomainValidationException(
+        'Transaksi transfer antar pos tidak dapat dibatalkan lewat Undo biasa.',
+      );
+    }
+    final period = await periodRepository.getById(tx.periodId);
+    if (period == null || period.isClosed) {
+      throw const DomainValidationException(
+        'Periode anggaran sudah ditutup, transaksi tidak dapat diubah.',
+      );
+    }
+    await transactionRepository.softDeleteTransaction(
       transactionId,
       (nowUtc ?? DateTime.now()).toUtc(),
     );
   }
 
-  Future<void> restoreTransaction(String transactionId, {DateTime? nowUtc}) {
-    return transactionRepository.restoreTransaction(
+  Future<void> restoreTransaction(String transactionId, {DateTime? nowUtc}) async {
+    final tx = await transactionRepository
+        .getTransactionHeaderByIdIncludingDeleted(transactionId);
+    if (tx == null) {
+      throw const DomainValidationException('Transaksi tidak ditemukan.');
+    }
+    if (tx.txType == TransactionType.envelopeTransfer) {
+      throw const DomainValidationException(
+        'Transaksi transfer antar pos tidak dapat dipulihkan lewat Restore biasa.',
+      );
+    }
+    final period = await periodRepository.getById(tx.periodId);
+    if (period == null || period.isClosed) {
+      throw const DomainValidationException(
+        'Periode anggaran sudah ditutup, transaksi tidak dapat diubah.',
+      );
+    }
+    await transactionRepository.restoreTransaction(
       transactionId,
       (nowUtc ?? DateTime.now()).toUtc(),
     );
