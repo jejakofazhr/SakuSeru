@@ -1,14 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/design_system/design_system.dart';
+import 'transaction_entry_sheet.dart';
 
 /// Milestone 3 `/scan` placeholder (ML Kit OCR camera pipeline arrives in Milestone 4).
-class ReceiptCameraScreen extends StatelessWidget {
+class ReceiptCameraScreen extends ConsumerWidget {
   const ReceiptCameraScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final neo = context.neoTheme;
     return Scaffold(
       body: SafeArea(
@@ -38,6 +40,8 @@ class ReceiptCameraScreen extends StatelessWidget {
                   title: 'Scan Struk Offline',
                   message:
                       'Scan struk hadir di pembaruan berikutnya. Sementara itu, catat manual dulu ya.',
+                  actionLabel: 'Catat Manual',
+                  onAction: () => TransactionEntrySheet.show(context, ref),
                 ),
               ),
             ),

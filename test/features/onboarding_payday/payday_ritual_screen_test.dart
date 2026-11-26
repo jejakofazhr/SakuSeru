@@ -11,6 +11,7 @@ import 'package:sakuseru/data/local/app_database.dart';
 import 'package:sakuseru/domain/entities/envelope_entity.dart';
 import 'package:sakuseru/domain/services/category_resolver.dart';
 import 'package:sakuseru/domain/usecases/allocate_payday_usecase.dart';
+import 'package:sakuseru/features/onboarding_payday/payday_ritual_controller.dart';
 import 'package:sakuseru/features/onboarding_payday/payday_ritual_screen.dart';
 
 void main() {
@@ -104,9 +105,16 @@ void main() {
         isNotNull,
       );
 
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PaydayRitualScreen)),
+      );
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(NeoButton, 'KUNCI ANGGARAN BULAN INI!'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (container.read(paydayRitualControllerProvider).isSubmitting &&
+            DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
       });
       await tester.pumpAndSettle();
 
@@ -162,9 +170,16 @@ void main() {
       await tester.tap(find.widgetWithText(NeoButton, 'Pakai Template 50-30-20'));
       await tester.pumpAndSettle();
 
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PaydayRitualScreen)),
+      );
       await tester.runAsync(() async {
         await tester.tap(find.widgetWithText(NeoButton, 'KUNCI ANGGARAN BULAN INI!'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final deadline = DateTime.now().add(const Duration(seconds: 5));
+        while (container.read(paydayRitualControllerProvider).isSubmitting &&
+            DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
       });
       await tester.pumpAndSettle();
 
